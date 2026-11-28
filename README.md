@@ -1,4 +1,4 @@
-<<<<<<< HEAD
+
 # 🏥 SARC — Sistema de Agendamiento, Recordatorio y Cancelación de Citas Médicas
 
 <p align="center">
