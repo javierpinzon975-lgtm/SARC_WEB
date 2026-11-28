@@ -4,10 +4,12 @@ Backend Spring Boot 3.3 / Java 17 para registro de usuarios, agenda, recordatori
 
 ## Conexión del sistema
 
-El backend usa un servidor MySQL y dos esquemas:
+El backend usa dos bases de datos MySQL independientes:
 
-- `proyecto_sarc_api`: personal, especialidades, citas e historias clínicas.
-- `sarc_pacientes`: cuentas y datos de pacientes.
+- `sarc_personal`: médicos, recepcionistas, especialidades, citas e historias clínicas.
+- `sarc_pacientes`: cuentas y datos de pacientes. Esta base no contiene personal.
+
+La base legado `proyecto_sarc_api` se elimina con `Data_Base/SARC_Registro.sql`.
 
 Importe `../Data_Base/SARC_Registro.sql` en MySQL Workbench. El usuario MySQL que use
 el backend debe poder crear/actualizar tablas en ambos esquemas. `schema.sql` crea el
@@ -56,9 +58,12 @@ Requiere Java 17+, Maven, MySQL y Node.js/npm.
 
 ## API y permisos
 
-Todas las rutas están bajo `/api`. El inicio de sesión devuelve un JWT Bearer válido
-por 12 horas; el frontend lo adjunta a las solicitudes protegidas y lo mantiene en
-memoria hasta cerrar sesión o recargar la página.
+Todas las rutas están bajo `/api`. El inicio de sesión requiere nombre completo,
+contraseña y tipo de cuenta; la identificación ya no se solicita. Si hay cuentas con
+el mismo nombre y contraseña dentro del mismo tipo, el backend rechaza el acceso por
+ambiguo. El login devuelve un JWT Bearer válido por 12 horas; el frontend lo adjunta
+a las solicitudes protegidas y lo mantiene en memoria hasta cerrar sesión o recargar
+la página.
 
 - Público: `POST /usuarios` (registro de pacientes), `POST /usuarios/login`,
   `POST /usuarios/personal` (protegido por `X-Admin-Password`),
@@ -71,7 +76,41 @@ memoria hasta cerrar sesión o recargar la página.
 
 Los perfiles de personal de demostración no tienen contraseña: deben habilitarse con
 `POST /api/usuarios/personal`, la clave administrativa y una contraseña individual
-para cada cuenta. No existe una contraseña única compartida para todos los empleados.
+para cada cuenta. Repetir la solicitud permite cambiar la contraseña de una cuenta
+existente del mismo tipo. No existe una contraseña única compartida para todos los empleados.
+Las cuentas iniciales de médicos y recepcionistas se crean sin contraseña para que
+administración asigne una clave diferente a cada persona. Esta asignación se realiza
+por administración; el backend guarda únicamente el hash y no modifica las claves
+al reiniciarse.
+
+También se puede usar la pestaña **Administración** de la pantalla inicial. Ingrese
+`ADMIN_PASSWORD`, cargue el listado y establezca/repita la contraseña individual en la
+tarjeta de cada médico o recepcionista. El panel requiere backend activo y solo muestra
+identificación, nombre, rol y especialidad; nunca recupera contraseñas ni hashes.
+
+La API administrativa requiere `X-Admin-Password` en cada solicitud:
+
+- `GET /api/usuarios/personal`: lista cuentas de personal.
+- `PUT /api/usuarios/personal/{id}/password`: asigna o cambia una contraseña.
+
+Ejemplo PowerShell para asignar una clave propia a un médico ya precargado:
+
+```powershell
+$admin = Read-Host "Clave administrativa"
+$claveMedico = Read-Host "Contraseña individual del médico"
+$body = @{
+    identificacion = "1012456781"
+    nombre = "Alejandro Torres Rojas"
+    tipo = "MEDICO"
+    password = $claveMedico
+    especialidadId = 1
+} | ConvertTo-Json
+Invoke-RestMethod -Uri "http://localhost:8080/api/usuarios/personal" `
+    -Method Post -Headers @{ "X-Admin-Password" = $admin } `
+    -ContentType "application/json" -Body $body
+```
+
+Para recepcionistas, use `tipo = "RECEPCIONISTA"` y omita `especialidadId`.
 
 ## Recordatorios
 

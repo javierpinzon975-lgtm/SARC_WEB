@@ -16,6 +16,6 @@ public record UsuarioRequest(
         String tipoIdentificacion,
         String regimen,
         String telefono,
-        @Email String correo,
+        @NotBlank @Email String correo,
         Long especialidadId
 ) {}

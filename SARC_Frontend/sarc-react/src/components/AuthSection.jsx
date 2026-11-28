@@ -1,37 +1,36 @@
 import { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { TIPOS_IDENTIFICACION } from '../data/constants';
-import { calcularEdad } from '../utils/helpers';
+import { obtenerTipoIdentificacionPorEdad } from '../utils/helpers';
+import AdminPasswordPanel from './AdminPasswordPanel';
 
 export default function AuthSection() {
     const [tab, setTab] = useState('login');
-    const [showLoginId, setShowLoginId] = useState(false);
+    const [showLoginPassword, setShowLoginPassword] = useState(false);
     const { login, registrarPaciente } = useApp();
 
     const [loginData, setLoginData] = useState({
         nombre: '',
-        id: '',
         password: '',
         tipo: 'PACIENTE'
     });
     const [regData, setRegData] = useState({
         nombre: '',
         id: '',
-        password: '',
-        fechaNacimiento: '',
         tipoIdentificacion: '',
-        regimen: ''
+        fechaNacimiento: '',
+        correo: '',
+        password: ''
     });
-    const edadRegistro = calcularEdad(regData.fechaNacimiento);
-    const tiposDocumentoDisponibles = edadRegistro !== null && edadRegistro >= 18
-        ? TIPOS_IDENTIFICACION.filter(tipo => tipo.valor === 'CEDULA')
+    const tipoDocumentoEsperado = obtenerTipoIdentificacionPorEdad(regData.fechaNacimiento);
+    const tiposDocumentoDisponibles = tipoDocumentoEsperado
+        ? TIPOS_IDENTIFICACION.filter(tipo => tipo.valor === tipoDocumentoEsperado)
         : TIPOS_IDENTIFICACION;
 
     function handleLogin(e) {
         e.preventDefault();
         login({
             nombre: loginData.nombre.trim(),
-            id: loginData.id.trim(),
             password: loginData.password,
             tipo: loginData.tipo
         });
@@ -42,20 +41,27 @@ export default function AuthSection() {
         const ok = await registrarPaciente({
             nombre: regData.nombre.trim(),
             id: regData.id.trim(),
-            password: regData.password,
-            fechaNacimiento: regData.fechaNacimiento,
             tipoIdentificacion: regData.tipoIdentificacion,
-            regimen: regData.regimen
+            fechaNacimiento: regData.fechaNacimiento,
+            correo: regData.correo.trim(),
+            password: regData.password
         });
 
         if (ok) {
-            setRegData({ nombre: '', id: '', password: '', fechaNacimiento: '', tipoIdentificacion: '', regimen: '' });
+            setRegData({
+                nombre: '',
+                id: '',
+                tipoIdentificacion: '',
+                fechaNacimiento: '',
+                correo: '',
+                password: ''
+            });
             setTab('login');
         }
     }
 
     return (
-        <section id="auth-section" className={`glass-card${tab === 'register' ? ' registration-open' : ''}`}>
+        <section id="auth-section" className={`glass-card${tab === 'login' ? ' login-open' : ''}${tab === 'register' ? ' registration-open' : ''}${tab === 'admin' ? ' admin-open' : ''}`}>
             <div className="tabs">
                 <button
                     className={`tab-btn${tab === 'login' ? ' active' : ''}`}
@@ -70,6 +76,13 @@ export default function AuthSection() {
                     type="button"
                 >
                     Registrarse
+                </button>
+                <button
+                    className={`tab-btn${tab === 'admin' ? ' active' : ''}`}
+                    onClick={() => setTab('admin')}
+                    type="button"
+                >
+                    Administración
                 </button>
             </div>
 
@@ -97,22 +110,25 @@ export default function AuthSection() {
                     />
                 </div>
                 <div className="form-group">
-                    <label htmlFor="login-id">Número de Identificación</label>
+                    <label htmlFor="login-password">Contraseña</label>
                     <div className="password-input">
                         <input
-                            type={showLoginId ? 'text' : 'password'} id="login-id" required autoComplete="off"
-                            value={loginData.id}
-                            onChange={e => setLoginData({ ...loginData, id: e.target.value })}
+                            type={showLoginPassword ? 'text' : 'password'}
+                            id="login-password"
+                            required
+                            autoComplete="current-password"
+                            value={loginData.password}
+                            onChange={e => setLoginData({ ...loginData, password: e.target.value })}
                         />
                         <button
                             type="button"
                             className="password-toggle"
-                            onClick={() => setShowLoginId(!showLoginId)}
-                            aria-label={showLoginId ? 'Ocultar identificación' : 'Mostrar identificación'}
-                            aria-pressed={showLoginId}
-                            title={showLoginId ? 'Ocultar identificación' : 'Mostrar identificación'}
+                            onClick={() => setShowLoginPassword(!showLoginPassword)}
+                            aria-label={showLoginPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                            aria-pressed={showLoginPassword}
+                            title={showLoginPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
                         >
-                            {showLoginId ? (
+                            {showLoginPassword ? (
                                 <>
                                     <svg viewBox="0 0 24 24" aria-hidden="true">
                                         <path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.2A10.8 10.8 0 0 1 12 5c5.2 0 8.7 4.2 9.8 7-.4 1-1.2 2.2-2.3 3.3M6.2 6.2C4.6 7.4 3.2 9.2 2.2 12c1.1 2.8 4.6 7 9.8 7 1.1 0 2.1-.2 3-.5" />
@@ -130,14 +146,6 @@ export default function AuthSection() {
                             )}
                         </button>
                     </div>
-                </div>
-                <div className="form-group">
-                    <label htmlFor="login-password">Contraseña</label>
-                    <input
-                        type="password" id="login-password" required autoComplete="current-password"
-                        value={loginData.password}
-                        onChange={e => setLoginData({ ...loginData, password: e.target.value })}
-                    />
                 </div>
                 <button type="submit" className="btn-primary">Acceder al Sistema</button>
             </form>
@@ -161,32 +169,6 @@ export default function AuthSection() {
                     />
                 </div>
                 <div className="form-group">
-                    <label htmlFor="reg-password">Crear contraseña</label>
-                    <input
-                        type="password" id="reg-password" required minLength="8" maxLength="72"
-                        autoComplete="new-password"
-                        value={regData.password}
-                        onChange={e => setRegData({ ...regData, password: e.target.value })}
-                    />
-                </div>
-                <div className="form-group">
-                    <label htmlFor="reg-dob">Fecha de Nacimiento</label>
-                    <input
-                        type="date" id="reg-dob" required
-                        value={regData.fechaNacimiento}
-                        onChange={e => {
-                            const fechaNacimiento = e.target.value;
-                            setRegData(prev => ({
-                                ...prev,
-                                fechaNacimiento,
-                                tipoIdentificacion: calcularEdad(fechaNacimiento) >= 18
-                                    ? 'CEDULA'
-                                    : prev.tipoIdentificacion
-                            }));
-                        }}
-                    />
-                </div>
-                <div className="form-group">
                     <label htmlFor="reg-document-type">Tipo de Documento de Identificación</label>
                     <select
                         id="reg-document-type" required
@@ -202,19 +184,41 @@ export default function AuthSection() {
                     </select>
                 </div>
                 <div className="form-group">
-                    <label htmlFor="reg-regimen">Tipo de Régimen</label>
-                    <select
-                        id="reg-regimen" required
-                        value={regData.regimen}
-                        onChange={e => setRegData({ ...regData, regimen: e.target.value })}
-                    >
-                        <option value="" disabled>Seleccione una opción...</option>
-                        <option value="Contributivo">Contributivo</option>
-                        <option value="Subsidiado">Subsidiado</option>
-                    </select>
+                    <label htmlFor="reg-dob">Fecha de Nacimiento</label>
+                    <input
+                        type="date" id="reg-dob" required
+                        value={regData.fechaNacimiento}
+                        onChange={e => {
+                            const fechaNacimiento = e.target.value;
+                            const tipoIdentificacion = obtenerTipoIdentificacionPorEdad(fechaNacimiento);
+                            setRegData(prev => ({
+                                ...prev,
+                                fechaNacimiento,
+                                tipoIdentificacion: tipoIdentificacion || ''
+                            }));
+                        }}
+                    />
+                </div>
+                <div className="form-group">
+                    <label htmlFor="reg-email">Correo electrónico</label>
+                    <input
+                        type="email" id="reg-email" required autoComplete="email"
+                        value={regData.correo}
+                        onChange={e => setRegData({ ...regData, correo: e.target.value })}
+                    />
+                </div>
+                <div className="form-group">
+                    <label htmlFor="reg-password">Crear contraseña</label>
+                    <input
+                        type="password" id="reg-password" required minLength="8" maxLength="72"
+                        autoComplete="new-password"
+                        value={regData.password}
+                        onChange={e => setRegData({ ...regData, password: e.target.value })}
+                    />
                 </div>
                 <button type="submit" className="btn-primary">Finalizar Registro</button>
             </form>
+            {tab === 'admin' && <AdminPasswordPanel />}
         </section>
     );
 }

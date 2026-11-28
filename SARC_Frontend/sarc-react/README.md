@@ -23,8 +23,9 @@ Inicie primero `SARC_Backend` en el puerto `8080`. El frontend usa
 
 Los usuarios, las citas y los historiales se cargan y guardan mediante la API.
 Los datos que ya existían en `localStorage` no se migran y permanecen en el
-navegador, pero ya no se usan como fuente de datos. El backend guarda sus datos
-en `proyecto_sarc_api`, separado del esquema legado de `../../Data_Base/Data_Base.sql`.
+navegador, pero ya no se usan como fuente de datos. el backend guarda los datos en dos bases independientes: `sarc_personal` para
+médicos, recepcionistas y operación clínica, y `sarc_pacientes` para cuentas
+y datos personales de pacientes.
 
 Para generar la versión de producción (archivos estáticos listos para hosting):
 

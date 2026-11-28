@@ -46,6 +46,15 @@ export const crearCuentaPersonal = (datos, claveAdmin) => solicitar('/usuarios/p
     ...enviarJson('POST', datos),
     headers: { 'X-Admin-Password': claveAdmin }
 });
+export const listarPersonalAdministrativo = claveAdmin =>
+    solicitar('/usuarios/personal', { headers: { 'X-Admin-Password': claveAdmin } });
+export const actualizarPasswordPersonal = (id, password, claveAdmin) => solicitar(
+    `/usuarios/personal/${id}/password`,
+    {
+        ...enviarJson('PUT', { password }),
+        headers: { 'X-Admin-Password': claveAdmin }
+    }
+);
 export const listarCitas = accessToken =>
     solicitar('/citas', { headers: conToken(accessToken) });
 export const crearCita = (datos, accessToken) => solicitar('/citas', {

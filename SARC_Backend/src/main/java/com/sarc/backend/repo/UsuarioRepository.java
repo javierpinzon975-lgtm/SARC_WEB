@@ -12,6 +12,7 @@ import org.springframework.data.repository.query.Param;
 
 public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     Optional<Usuario> findByNombreIgnoreCaseAndIdentificacion(String nombre, String identificacion);
+    List<Usuario> findAllByNombreIgnoreCase(String nombre);
     Optional<Usuario> findByIdentificacion(String identificacion);
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from Usuario u where u.id = :id")

@@ -6,3 +6,4 @@ spring:
   sql.init.mode: always
   jpa.hibernate.ddl-auto: create-drop
 app.jwt.secret: sarc-test-jwt-secret-at-least-thirty-two-bytes
+app.admin-password: test-admin-secret

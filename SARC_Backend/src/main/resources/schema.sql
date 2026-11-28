@@ -1,1 +1,2 @@
 CREATE SCHEMA IF NOT EXISTS sarc_pacientes;
+CREATE SCHEMA IF NOT EXISTS sarc_personal;

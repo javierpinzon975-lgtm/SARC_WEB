@@ -6,7 +6,7 @@ import jakarta.validation.constraints.NotNull;
 
 public record LoginRequest(
         @NotBlank String nombre,
-        @NotBlank String identificacion,
+        String identificacion,
         @NotBlank String password,
         @NotNull Enums.TipoUsuario tipo
 ) {}

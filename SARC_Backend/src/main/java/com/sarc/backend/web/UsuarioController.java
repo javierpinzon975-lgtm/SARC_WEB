@@ -1,6 +1,8 @@
 package com.sarc.backend.web;
 
 import com.sarc.backend.dto.LoginRequest;
+import com.sarc.backend.dto.PersonalAccountResponse;
+import com.sarc.backend.dto.PasswordUpdateRequest;
 import com.sarc.backend.dto.PersonalRequest;
 import com.sarc.backend.dto.UsuarioRequest;
 import com.sarc.backend.dto.UsuarioResponse;
@@ -13,6 +15,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -36,6 +40,22 @@ public class UsuarioController {
             @RequestHeader(name = "X-Admin-Password", required = false) String claveAdmin
     ) {
         return usuarios.crearPersonal(solicitud, claveAdmin);
+    }
+
+    @GetMapping("/personal")
+    public List<PersonalAccountResponse> listarPersonal(
+            @RequestHeader(name = "X-Admin-Password", required = false) String claveAdmin
+    ) {
+        return usuarios.listarPersonal(claveAdmin);
+    }
+
+    @PutMapping("/personal/{id}/password")
+    public PersonalAccountResponse actualizarPasswordPersonal(
+            @PathVariable Long id,
+            @Valid @RequestBody PasswordUpdateRequest solicitud,
+            @RequestHeader(name = "X-Admin-Password", required = false) String claveAdmin
+    ) {
+        return usuarios.actualizarPasswordPersonal(id, solicitud.password(), claveAdmin);
     }
 
     @PostMapping("/login")

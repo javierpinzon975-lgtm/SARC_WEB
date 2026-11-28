@@ -8,6 +8,8 @@ C:\Users\PC\Desktop\SARC\SARC_Backend\src\main\java\com\sarc\backend\dto\LoginRe
 C:\Users\PC\Desktop\SARC\SARC_Backend\src\main\java\com\sarc\backend\dto\MedicamentoRequest.java
 C:\Users\PC\Desktop\SARC\SARC_Backend\src\main\java\com\sarc\backend\dto\ParteRequest.java
 C:\Users\PC\Desktop\SARC\SARC_Backend\src\main\java\com\sarc\backend\dto\ParteResponse.java
+C:\Users\PC\Desktop\SARC\SARC_Backend\src\main\java\com\sarc\backend\dto\PasswordUpdateRequest.java
+C:\Users\PC\Desktop\SARC\SARC_Backend\src\main\java\com\sarc\backend\dto\PersonalAccountResponse.java
 C:\Users\PC\Desktop\SARC\SARC_Backend\src\main\java\com\sarc\backend\dto\PersonalRequest.java
 C:\Users\PC\Desktop\SARC\SARC_Backend\src\main\java\com\sarc\backend\dto\RecordatorioRequest.java
 C:\Users\PC\Desktop\SARC\SARC_Backend\src\main\java\com\sarc\backend\dto\RecordatorioResponse.java

@@ -8,13 +8,18 @@ export default function WelcomeOverlay() {
         ? currentUser.tipo.charAt(0).toUpperCase() + currentUser.tipo.slice(1)
         : '';
 
+    if (!visible) return null;
+
     return (
-        <div id="welcome-overlay" className={`welcome-overlay${visible ? ' visible' : ''}`} aria-hidden={!visible}>
-            <div className={`welcome-card${visible ? ' visible' : ''}`} role="dialog" aria-live="polite">
+        <div id="welcome-overlay" className="welcome-overlay" aria-live="polite" aria-atomic="true">
+            <div className="welcome-card" role="status">
                 <div className="welcome-logo">
-                    <img src="/img/Logo_PG.png" alt="Logo Clínica" />
+                    <span className="welcome-logo-ring" aria-hidden="true"></span>
+                    <img src="/img/Logo_Sistema.png" alt="Logo SARC" />
                 </div>
-                <h2>Bienvenido(a), <span>{welcomeName || ''}</span>!</h2>
+                <p className="welcome-eyebrow">SARC · SISTEMA DE SALUD</p>
+                <h2>¡Bienvenido(a) al sistema!</h2>
+                <p className="welcome-name">{welcomeName}</p>
                 <p>{rol}</p>
             </div>
         </div>

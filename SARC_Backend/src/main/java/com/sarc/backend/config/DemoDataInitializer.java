@@ -4,7 +4,6 @@ import java.util.List;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.jdbc.core.JdbcTemplate;
 
 import com.sarc.backend.model.Enums;
 import com.sarc.backend.model.Especialidad;
@@ -19,25 +18,9 @@ public class DemoDataInitializer {
     @Bean
     public CommandLineRunner inicializarDatos(
             EspecialidadRepository especialidades,
-            UsuarioRepository usuarios,
-            JdbcTemplate jdbc
+            UsuarioRepository usuarios
     ) {
         return args -> {
-            jdbc.update("""
-                    INSERT INTO sarc_pacientes.pacientes
-                        (id, identificacion, nombre, password_hash, fecha_nacimiento,
-                         tipo_identificacion, regimen, telefono, correo, estado)
-                    SELECT u.id, u.identificacion, u.nombre, NULL, u.fecha_nacimiento,
-                           u.tipo_identificacion, u.regimen, u.telefono, u.correo, u.estado
-                    FROM usuarios u
-                    WHERE u.tipo = 'PACIENTE'
-                      AND NOT EXISTS (
-                          SELECT 1
-                          FROM sarc_pacientes.pacientes p
-                          WHERE p.id = u.id OR p.identificacion = u.identificacion
-                      )
-                    """);
-
             List<String> nombresEspecialidad = List.of(
                     "Medicina General",
                     "Cirugía General",
@@ -76,17 +59,26 @@ public class DemoDataInitializer {
                     usuario.setIdentificacion(medico.identificacion());
                     usuario.setNombre(medico.nombre());
                     usuario.setTipo(Enums.TipoUsuario.MEDICO);
-                    usuario.setEspecialidad(especialidades.findByNombreIgnoreCase(medico.especialidad()).orElseThrow());
+                    usuario.setEspecialidad(
+                            especialidades.findByNombreIgnoreCase(medico.especialidad()).orElseThrow()
+                    );
                     usuarios.save(usuario);
                 }
             }
 
-            if (usuarios.findByIdentificacion("1116543809").isEmpty()) {
-                Usuario recepcionista = new Usuario();
-                recepcionista.setIdentificacion("1116543809");
-                recepcionista.setNombre("Carlos Andres Medina");
-                recepcionista.setTipo(Enums.TipoUsuario.RECEPCIONISTA);
-                usuarios.save(recepcionista);
+            List<Medico> recepcionistas = List.of(
+                    new Medico("Carlos Andres Medina", "1116543809", ""),
+                    new Medico("Laura Camila Duran", "1100299345", ""),
+                    new Medico("Jorge Darío Pinilla", "1002294056", "")
+            );
+            for (Medico recepcionista : recepcionistas) {
+                if (usuarios.findByIdentificacion(recepcionista.identificacion()).isEmpty()) {
+                    Usuario usuario = new Usuario();
+                    usuario.setIdentificacion(recepcionista.identificacion());
+                    usuario.setNombre(recepcionista.nombre());
+                    usuario.setTipo(Enums.TipoUsuario.RECEPCIONISTA);
+                    usuarios.save(usuario);
+                }
             }
         };
     }

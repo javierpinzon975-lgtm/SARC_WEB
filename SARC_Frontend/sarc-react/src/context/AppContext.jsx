@@ -13,7 +13,13 @@ import {
 } from '../services/api';
 import { useToast } from './ToastContext';
 import { TIPOS_IDENTIFICACION } from '../data/constants';
-import { calcularEdad, convertirHoraCitaAMomento, puedeAgendarseLaCita, puedeGenerarParteMedico } from '../utils/helpers';
+import {
+    calcularEdad,
+    convertirHoraCitaAMomento,
+    obtenerTipoIdentificacionPorEdad,
+    puedeAgendarseLaCita,
+    puedeGenerarParteMedico
+} from '../utils/helpers';
 
 const AppContext = createContext(null);
 
@@ -111,7 +117,14 @@ export function AppProvider({ children }) {
     const [historialesClinicos, setHistorialesClinicos] = useState({});
     const [especialidades, setEspecialidades] = useState([]);
     const [currentUser, setCurrentUser] = useState(null);
+    const [welcomeName, setWelcomeName] = useState('');
     const { showToast } = useToast();
+
+    useEffect(() => {
+        if (!welcomeName) return undefined;
+        const timeoutId = window.setTimeout(() => setWelcomeName(''), 3500);
+        return () => window.clearTimeout(timeoutId);
+    }, [welcomeName]);
 
     useEffect(() => {
         let activo = true;
@@ -170,7 +183,7 @@ export function AppProvider({ children }) {
         password,
         fechaNacimiento = '',
         tipoIdentificacion = '',
-        regimen = ''
+        correo = ''
     }) {
         if (!nombre || !id) {
             showToast('El nombre completo y la identificación son obligatorios.', 'danger');
@@ -180,8 +193,8 @@ export function AppProvider({ children }) {
             showToast('La contraseña debe tener entre 8 y 72 caracteres.', 'danger');
             return false;
         }
-        if (!fechaNacimiento || !tipoIdentificacion || !regimen) {
-            showToast('Para registrar un paciente, debe diligenciar fecha de nacimiento, tipo de documento y régimen.', 'danger');
+        if (!fechaNacimiento || !tipoIdentificacion || !correo) {
+            showToast('Para registrar un paciente, debe diligenciar tipo de documento, fecha de nacimiento y correo.', 'danger');
             return false;
         }
 
@@ -194,8 +207,10 @@ export function AppProvider({ children }) {
             showToast('Seleccione un tipo de documento válido.', 'danger');
             return false;
         }
-        if (edad >= 18 && tipoIdentificacion !== 'CEDULA') {
-            showToast('Las personas de 18 años o más deben registrarse con cédula.', 'danger');
+        const tipoEsperado = obtenerTipoIdentificacionPorEdad(fechaNacimiento);
+        if (tipoIdentificacion !== tipoEsperado) {
+            const etiqueta = TIPOS_IDENTIFICACION.find(tipo => tipo.valor === tipoEsperado)?.etiqueta;
+            showToast(`El tipo de documento no corresponde con la edad. Debe seleccionar ${etiqueta}.`, 'danger');
             return false;
         }
 
@@ -207,7 +222,7 @@ export function AppProvider({ children }) {
                 password,
                 fechaNacimiento,
                 tipoIdentificacion,
-                regimen
+                correo
             });
             setUsuariosRegistrados(prev => [...prev, mapUsuario(usuarioApi)]);
             showToast('Registro de paciente exitoso. Proceda a iniciar sesión.', 'success');
@@ -218,11 +233,10 @@ export function AppProvider({ children }) {
         }
     }
 
-    async function login({ nombre, id, password, tipo }) {
+    async function login({ nombre, password, tipo }) {
         try {
             const usuarioApi = await iniciarSesion({
                 nombre,
-                identificacion: id,
                 password,
                 tipo
             });
@@ -233,6 +247,7 @@ export function AppProvider({ children }) {
             ]);
             const citas = citasApi.map(mapCita);
             setCurrentUser(usuario);
+            setWelcomeName(usuario.nombre);
             setCitasGlobales(citas);
             setHistorialesClinicos(crearHistorial(partesApi, citas));
             const pacientesDeAgenda = usuario.tipo === 'medico'
@@ -260,6 +275,7 @@ export function AppProvider({ children }) {
     }
 
     function logout() {
+        setWelcomeName('');
         setCurrentUser(null);
         setCitasGlobales([]);
         setHistorialesClinicos({});
@@ -388,6 +404,7 @@ export function AppProvider({ children }) {
         citasPorFecha,
         historialesClinicos,
         currentUser,
+        welcomeName,
         registrarPaciente,
         login,
         logout,

@@ -13,6 +13,7 @@ import com.sarc.backend.service.BusinessException;
 import com.sarc.backend.service.UsuarioService;
 import com.sarc.backend.security.JwtService;
 import java.time.LocalDate;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.jackson.JacksonAutoConfiguration;
@@ -75,9 +76,9 @@ class UsuarioPersistenceTest {
                 "Paciente123!",
                 LocalDate.of(1990, 1, 1),
                 "CEDULA",
-                "Contributivo",
                 null,
                 null,
+                "paciente.login@example.com",
                 null
         );
 
@@ -85,11 +86,69 @@ class UsuarioPersistenceTest {
 
         Paciente almacenado = pacientes.findByIdentificacion("900000003").orElseThrow();
         assertThat(almacenado.getPasswordHash()).isNotEqualTo("Paciente123!");
+        assertThat(almacenado.getCorreo()).isEqualTo("paciente.login@example.com");
+        assertThat(almacenado.getRegimen()).isNull();
         assertThat(usuarioService.login(new LoginRequest(
-                "Paciente de Login", "900000003", "Paciente123!", Enums.TipoUsuario.PACIENTE
+                "Paciente de Login", null, "Paciente123!", Enums.TipoUsuario.PACIENTE
         )).tipo()).isEqualTo("PACIENTE");
         assertThatThrownBy(() -> usuarioService.login(new LoginRequest(
-                "Paciente de Login", "900000003", "Incorrecta123!", Enums.TipoUsuario.PACIENTE
+                "Paciente de Login", null, "Incorrecta123!", Enums.TipoUsuario.PACIENTE
+        ))).isInstanceOf(BusinessException.class);
+    }
+
+    @Test
+    void rechazaDocumentoQueNoCorrespondeConLaEdad() {
+        UsuarioRequest cedulaDeMenor = new UsuarioRequest(
+                "900000008",
+                "Paciente Menor",
+                Enums.TipoUsuario.PACIENTE,
+                "Paciente123!",
+                LocalDate.of(2014, 1, 1),
+                "CEDULA",
+                null,
+                null,
+                "menor@example.com",
+                null
+        );
+
+        assertThatThrownBy(() -> usuarioService.crear(cedulaDeMenor))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("TARJETA_IDENTIDAD");
+
+        UsuarioRequest tarjetaDeIdentidad = new UsuarioRequest(
+                "900000009",
+                "Paciente Menor",
+                Enums.TipoUsuario.PACIENTE,
+                "Paciente123!",
+                LocalDate.of(2014, 1, 1),
+                "TARJETA_IDENTIDAD",
+                null,
+                null,
+                "menor@example.com",
+                null
+        );
+        assertThat(usuarioService.crear(tarjetaDeIdentidad).tipo()).isEqualTo("PACIENTE");
+    }
+
+    @Test
+    void noPermiteLoginPorNombreSiVariasCuentasCoincidenConLaMismaContrasena() {
+        for (String identificacion : List.of("900000006", "900000007")) {
+            usuarioService.crear(new UsuarioRequest(
+                    identificacion,
+                    "Nombre Duplicado",
+                    Enums.TipoUsuario.PACIENTE,
+                    "Paciente123!",
+                    LocalDate.of(1990, 1, 1),
+                    "CEDULA",
+                    null,
+                    null,
+                    "duplicado@example.com",
+                    null
+            ));
+        }
+
+        assertThatThrownBy(() -> usuarioService.login(new LoginRequest(
+                "Nombre Duplicado", null, "Paciente123!", Enums.TipoUsuario.PACIENTE
         ))).isInstanceOf(BusinessException.class);
     }
 
@@ -106,7 +165,7 @@ class UsuarioPersistenceTest {
         Usuario almacenado = usuarios.findByIdentificacion("900000004").orElseThrow();
         assertThat(almacenado.getPasswordHash()).isNotEqualTo("Medico123!");
         assertThat(usuarioService.login(new LoginRequest(
-                "Médico de Prueba", "900000004", "Medico123!", Enums.TipoUsuario.MEDICO
+                "Médico de Prueba", null, "Medico123!", Enums.TipoUsuario.MEDICO
         )).tipo()).isEqualTo("MEDICO");
     }
 }

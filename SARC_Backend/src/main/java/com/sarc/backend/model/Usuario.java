@@ -16,6 +16,7 @@ import java.time.LocalDate;
 @Entity
 @Table(
         name = "usuarios",
+        schema = "sarc_personal",
         uniqueConstraints = @UniqueConstraint(
                 name = "uk_usuario_identificacion",
                 columnNames = "identificacion"

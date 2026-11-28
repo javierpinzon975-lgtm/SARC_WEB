@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # 🏥 SARC — Sistema de Agendamiento, Recordatorio y Cancelación de Citas Médicas
 
 <p align="center">
@@ -410,3 +411,7 @@ La separación entre frontend, backend y base de datos permite mantener una arqu
   <strong>🏥 SARC — Sistema de Agendamiento, Recordatorio y Cancelacion de de citas médicas</strong>
 </p>
 
+=======
+# SARC_WEB
+Sistema de agendamiento, recordatorio y cancelacion de citas medicas
+>>>>>>> 366c166376a9eaf57e1100e6772389c2ec9827c0

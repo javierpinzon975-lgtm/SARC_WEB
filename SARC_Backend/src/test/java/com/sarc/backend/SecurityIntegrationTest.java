@@ -15,7 +15,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.hamcrest.Matchers.hasSize;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -44,6 +46,19 @@ class SecurityIntegrationTest {
                 .andExpect(status().isOk());
         mockMvc.perform(get("/api/usuarios/medicos"))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void administraListadoDePersonalSoloConClaveAdminYNoDevuelveHashes() throws Exception {
+        mockMvc.perform(get("/api/usuarios/personal")
+                        .header("X-Admin-Password", "clave-incorrecta"))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(get("/api/usuarios/personal")
+                        .header("X-Admin-Password", "test-admin-secret"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(18)))
+                .andExpect(jsonPath("$[0].passwordHash").doesNotExist());
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.sarc.backend.service;
 
 import com.sarc.backend.dto.LoginRequest;
+import com.sarc.backend.dto.PersonalAccountResponse;
 import com.sarc.backend.dto.PersonalRequest;
 import com.sarc.backend.dto.UsuarioRequest;
 import com.sarc.backend.dto.UsuarioResponse;
@@ -69,7 +70,9 @@ public class UsuarioService {
         paciente.setPasswordHash(passwordEncoder.encode(solicitud.password()));
         paciente.setFechaNacimiento(solicitud.fechaNacimiento());
         paciente.setTipoIdentificacion(solicitud.tipoIdentificacion());
-        paciente.setRegimen(solicitud.regimen());
+        if (solicitud.regimen() != null && !solicitud.regimen().isBlank()) {
+            paciente.setRegimen(solicitud.regimen());
+        }
         paciente.setTelefono(solicitud.telefono());
         paciente.setCorreo(solicitud.correo());
         return UsuarioResponse.from(pacientes.save(paciente));
@@ -84,8 +87,7 @@ public class UsuarioService {
         }
 
         Usuario usuario = usuarios.findByIdentificacion(solicitud.identificacion()).orElseGet(Usuario::new);
-        if (usuario.getId() != null
-                && (usuario.getTipo() != solicitud.tipo() || usuario.getPasswordHash() != null)) {
+        if (usuario.getId() != null && usuario.getTipo() != solicitud.tipo()) {
             throw new BusinessException("La identificación ya está registrada para otra cuenta");
         }
         usuario.setIdentificacion(solicitud.identificacion());
@@ -106,6 +108,33 @@ public class UsuarioService {
         return UsuarioResponse.from(usuarios.save(usuario));
     }
 
+    @Transactional(readOnly = true)
+    public List<PersonalAccountResponse> listarPersonal(String claveAdmin) {
+        validarClaveAdmin(claveAdmin);
+        return usuarios.findAll().stream()
+                .filter(usuario -> usuario.getTipo() == Enums.TipoUsuario.MEDICO
+                        || usuario.getTipo() == Enums.TipoUsuario.RECEPCIONISTA)
+                .map(PersonalAccountResponse::from)
+                .toList();
+    }
+
+    @Transactional
+    public PersonalAccountResponse actualizarPasswordPersonal(
+            Long id,
+            String password,
+            String claveAdmin
+    ) {
+        validarClaveAdmin(claveAdmin);
+        Usuario usuario = usuarios.findById(id)
+                .orElseThrow(() -> new BusinessException("Cuenta de personal no existe"));
+        if (usuario.getTipo() != Enums.TipoUsuario.MEDICO
+                && usuario.getTipo() != Enums.TipoUsuario.RECEPCIONISTA) {
+            throw new BusinessException("Solo se pueden administrar cuentas de personal");
+        }
+        usuario.setPasswordHash(passwordEncoder.encode(password));
+        return PersonalAccountResponse.from(usuarios.save(usuario));
+    }
+
     private void validarClaveAdmin(String claveAdmin) {
         if (adminPassword.isBlank()) {
             throw new BusinessException("La clave administrativa no está configurada en el servidor");
@@ -120,9 +149,10 @@ public class UsuarioService {
     private void validarDatosPaciente(UsuarioRequest solicitud) {
         if (solicitud.fechaNacimiento() == null
                 || solicitud.tipoIdentificacion() == null
-                || solicitud.regimen() == null
-                || solicitud.regimen().isBlank()) {
-            throw new BusinessException("Fecha de nacimiento, tipo de documento y régimen son obligatorios");
+                || solicitud.tipoIdentificacion().isBlank()
+                || solicitud.correo() == null
+                || solicitud.correo().isBlank()) {
+            throw new BusinessException("Fecha de nacimiento, tipo de documento y correo son obligatorios");
         }
         if (solicitud.fechaNacimiento().isAfter(LocalDate.now())) {
             throw new BusinessException("La fecha de nacimiento no puede ser futura");
@@ -131,21 +161,32 @@ public class UsuarioService {
             throw new BusinessException("Tipo de documento inválido");
         }
         int edad = Period.between(solicitud.fechaNacimiento(), LocalDate.now()).getYears();
-        if (edad >= 18 && !"CEDULA".equals(solicitud.tipoIdentificacion())) {
-            throw new BusinessException("Las personas de 18 años o más deben registrarse con cédula");
+        String tipoEsperado = edad >= 18
+                ? "CEDULA"
+                : edad >= 7 ? "TARJETA_IDENTIDAD" : "REGISTRO_CIVIL";
+        if (!tipoEsperado.equals(solicitud.tipoIdentificacion())) {
+            throw new BusinessException("El tipo de documento no corresponde con la edad; debe usar "
+                    + tipoEsperado);
         }
     }
 
     @Transactional(readOnly = true)
     public UsuarioResponse login(LoginRequest solicitud) {
         if (solicitud.tipo() == Enums.TipoUsuario.PACIENTE) {
-            Paciente paciente = pacientes.findByNombreIgnoreCaseAndIdentificacion(
-                            solicitud.nombre(), solicitud.identificacion())
-                    .orElseThrow(() -> new BusinessException("Credenciales no encontradas"));
-            if (paciente.getPasswordHash() == null
-                    || !passwordEncoder.matches(solicitud.password(), paciente.getPasswordHash())) {
+            List<Paciente> coincidencias = solicitud.identificacion() == null
+                    || solicitud.identificacion().isBlank()
+                    ? pacientes.findAllByNombreIgnoreCase(solicitud.nombre())
+                    : pacientes.findByNombreIgnoreCaseAndIdentificacion(
+                            solicitud.nombre(), solicitud.identificacion()
+                    ).stream().toList();
+            List<Paciente> autenticados = coincidencias.stream()
+                    .filter(paciente -> paciente.getPasswordHash() != null
+                            && passwordEncoder.matches(solicitud.password(), paciente.getPasswordHash()))
+                    .toList();
+            if (autenticados.size() != 1) {
                 throw new BusinessException("Credenciales no encontradas");
             }
+            Paciente paciente = autenticados.get(0);
             return UsuarioResponse.from(paciente).conAccessToken(jwtService.crear(paciente.getId(), solicitud.tipo()));
         }
 
@@ -153,14 +194,21 @@ public class UsuarioService {
                 && solicitud.tipo() != Enums.TipoUsuario.RECEPCIONISTA) {
             throw new BusinessException("Tipo de usuario inválido");
         }
-        Usuario usuario = usuarios.findByNombreIgnoreCaseAndIdentificacion(
-                        solicitud.nombre(), solicitud.identificacion())
-                .filter(actual -> actual.getTipo() == solicitud.tipo())
-                .orElseThrow(() -> new BusinessException("Credenciales no encontradas"));
-        if (usuario.getPasswordHash() == null
-                || !passwordEncoder.matches(solicitud.password(), usuario.getPasswordHash())) {
+        List<Usuario> coincidencias = solicitud.identificacion() == null
+                || solicitud.identificacion().isBlank()
+                ? usuarios.findAllByNombreIgnoreCase(solicitud.nombre())
+                : usuarios.findByNombreIgnoreCaseAndIdentificacion(
+                        solicitud.nombre(), solicitud.identificacion()
+                ).stream().toList();
+        List<Usuario> autenticados = coincidencias.stream()
+                .filter(usuario -> usuario.getTipo() == solicitud.tipo())
+                .filter(usuario -> usuario.getPasswordHash() != null
+                        && passwordEncoder.matches(solicitud.password(), usuario.getPasswordHash()))
+                .toList();
+        if (autenticados.size() != 1) {
             throw new BusinessException("Credenciales no encontradas");
         }
+        Usuario usuario = autenticados.get(0);
         return UsuarioResponse.from(usuario).conAccessToken(jwtService.crear(usuario.getId(), solicitud.tipo()));
     }
 

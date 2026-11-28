@@ -1,7 +1,8 @@
--- Inicialización de las dos bases de datos del sistema SARC.
 -- Ejecute este archivo en MySQL antes de iniciar el backend.
+-- Elimina la base legado creada por versiones anteriores.
+DROP DATABASE IF EXISTS proyecto_sarc_api;
 
-CREATE DATABASE IF NOT EXISTS proyecto_sarc_api
+CREATE DATABASE IF NOT EXISTS sarc_personal
     CHARACTER SET utf8mb4
     COLLATE utf8mb4_unicode_ci;
 

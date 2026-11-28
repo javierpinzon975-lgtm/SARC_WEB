@@ -55,6 +55,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/usuarios", "/api/usuarios/login", "/api/usuarios/personal").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/usuarios/personal").permitAll()
+                        .requestMatchers(HttpMethod.PUT, "/api/usuarios/personal/*/password").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/usuarios/medicos", "/api/especialidades").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/usuarios").hasRole("RECEPCIONISTA")
                         .requestMatchers(HttpMethod.GET, "/api/citas").hasAnyRole("PACIENTE", "MEDICO", "RECEPCIONISTA")
